@@ -20,8 +20,8 @@ def extract_text_from_pdf(pdf_file):
 
 def analyze_case_study(text):
     message=client.messages.create(
-        model="claude-sonnet-4-5",
-        max_tokens=1500,
+        model="claude-sonnet-5-6",
+        max_tokens=16000,
         messages=[
             {
                 "role":"user",
@@ -37,7 +37,13 @@ def analyze_case_study(text):
             }
         ]
     )
-    return message.content[0].text
+    if message.stop_reason=="refusal":
+        return "Claude declined to analyze this document."
+    #Newer models can send a thinking block first, so keep only the text blocks
+    analysis="".join(block.text for block in message.content if block.type=="text")
+    if message.stop_reason=="max_tokens":
+        analysis+="\n\n*The analysis was cut off because it reached the length limit.*"
+    return analysis
 
 #UI starts here
 st.title("Case Analyst AI")
